@@ -3,6 +3,7 @@ faiss-cpu>=1.8
 numpy>=1.26
 scikit-learn>=1.4
 reportlab>=4.0   # only to regenerate the synthetic PDFs
+streamlit>=1.36
 pytest>=8.0
 python-dotenv>=1.0
 pytest-cov>=4.0
