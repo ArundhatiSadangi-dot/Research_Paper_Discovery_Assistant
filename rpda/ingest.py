@@ -8,6 +8,9 @@ from pathlib import Path
 
 import fitz  # PyMuPDF
 
+import logging
+
+logger = logging.getLogger(__name__)
 MIN_CHARS = 120  # shorter paragraphs are merged into the previous one in the same section
 
 
@@ -83,6 +86,7 @@ def ingest(manifest_path: Path, papers_dir: Path) -> tuple[list[Paper], list[Chu
         pdf = Path(papers_dir) / entry["file"]
         listed.add(pdf.name)
         if not pdf.exists():
+            logger.warning("Skipped %s: file missing.", entry['file'])
             warnings.append(f"Skipped {entry['file']}: file missing.")
             continue
         try:
@@ -208,6 +212,7 @@ def ingest(manifest_path: Path, papers_dir: Path) -> tuple[list[Paper], list[Chu
         pdf = Path(papers_dir) / entry["file"]
         listed.add(pdf.name)
         if not pdf.exists():
+            logger.warning("Skipped %s: file missing.", entry['file'])
             warnings.append(f"Skipped {entry['file']}: file missing.")
             continue
         try:
