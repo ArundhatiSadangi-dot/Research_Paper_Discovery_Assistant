@@ -5,14 +5,13 @@ from pathlib import Path
 from rpda.agent import Assistant
 from rpda.ingest import IngestError
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "data" / "permitted.json"
 PAPERS = ROOT / "data" / "papers"
 
 
-@st.cache_resource
 def load_assistant() -> Assistant:
-    """Load and index papers once, then reuse across requests."""
+    """Create an assistant scoped to the current Streamlit session."""
     return Assistant(MANIFEST, PAPERS)
 
 
@@ -30,19 +29,21 @@ def main() -> None:
     )
 
     # --- Load the assistant ------------------------------------------------
-    try:
-        bot = load_assistant()
-    except IngestError as exc:
-        st.error(f"Failed to load papers: {exc}")
-        return
-
     # --- Sidebar: indexed papers and stats ---------------------------------
+    if "assistant" not in st.session_state:
+        try:
+            st.session_state.assistant = load_assistant()
+        except IngestError as exc:
+            st.error(f"Failed to load papers: {exc}")
+            return
+    bot = st.session_state.assistant
+
     with st.sidebar:
         st.header("Indexed Papers")
-        stats = bot.ingest_stats
-        st.metric("Papers", stats.loaded)
-        st.metric("Chunks", stats.total_chunks)
-        st.metric("Avg chunk length", f"{stats.avg_chunk_length:.0f} chars")
+        avg_len = sum(len(c.text) for c in bot.chunks) / max(len(bot.chunks), 1)
+        st.metric("Papers", len(bot.papers))
+        st.metric("Chunks", len(bot.chunks))
+        st.metric("Avg chunk length", f"{avg_len:.0f} chars")
         st.divider()
         for p in sorted(bot.papers, key=lambda p: p.year):
             st.markdown(

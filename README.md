@@ -14,6 +14,7 @@ optional OpenAI-compatible LLM (off by default; the app is fully offline and det
 python -m pip install -r requirements.txt
 python data\build_corpus.py      # regenerate synthetic PDFs + data\permitted.json (already committed)
 python -m rpda --trace           # interactive chat (add --state state.json to persist memory)
+python -m streamlit run rpda\app.py # browser chat interface (session-isolated conversation state)
 python evidence\run_scenarios.py # execute all scenarios, writes evidence\transcripts.md
 python -m pytest -q              # unit + scenario tests
 ```
@@ -66,6 +67,7 @@ validation (`$env:RPDA_LLM_API_KEY = ''`) to avoid sending article evidence to a
 | `rpda/memory.py` | Conversation state: topic, follow-up resolution, last results, reading list, persistence |
 | `rpda/agent.py` | Orchestrator: preprocessing, validation, intent routing |
 | `rpda/cli.py` | CLI |
+| `rpda/app.py` | Streamlit browser chat interface; assistant state is scoped to each session |
 | `evidence/` | Scenario runner + real transcripts (`transcripts.md`, `results.json`) |
 | `tests/` | pytest suite |
 | `docs/REPORT.md` | D1, D2, D4, D5 report material |

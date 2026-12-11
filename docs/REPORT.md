@@ -41,10 +41,11 @@ The last four numerical digits of each listed ID therefore yield Project #5.
 
 ## 2. Abstract and objective
 
-A Python CLI assistant helps researchers find evidence in a small, permitted PDF corpus.
-It chunks articles, indexes passages, retrieves and reranks evidence, and answers with
-numbered citations and source metadata. It also supports contextual follow-ups, paper
-search, section-based summaries, reading lists and keyword-based literature-gap analysis.
+A Python conversational assistant with CLI and Streamlit interfaces helps researchers
+find evidence in a small, permitted PDF corpus. It chunks articles, indexes passages,
+retrieves and reranks evidence, and answers with numbered citations and source metadata.
+It also supports contextual follow-ups, paper search, section-based summaries, reading
+lists and keyword-based literature-gap analysis.
 
 The default answerer extracts sentences rather than generating new prose. An optional
 OpenAI-compatible generator is available, but all submitted runtime checks use offline
@@ -111,7 +112,7 @@ tracing. No L9-L16 enhancement or extra-credit implementation is claimed for Pha
 
 **Figure 1 — Dialogue and state flow.** The arrows show the path from input validation
 through intent handling to the reply; the branches label the user-facing capabilities.
-Conversation state informs follow-ups and can be persisted with `--state`.
+Conversation state informs follow-ups and can be persisted with `--state` in the CLI.
 
 ```text
 USER INPUT
@@ -174,7 +175,7 @@ agent.py -> search(top 30) -> section boost -> rerank.py(top candidates)
     +<-> memory.py: topic, last sources, reading list, turn log
     |
     v
-cli.py: displayed reply, sources and optional trace
+cli.py / app.py (Streamlit): displayed reply, sources and optional trace
 ```
 
 ### Goal/action loop and interfaces
@@ -185,6 +186,7 @@ This is a rule-directed dialogue workflow, not an autonomous planning agent.
 
 | Component | Responsibility / interface |
 |---|---|
+| app.py | Streamlit chat interface; keeps its Assistant and displayed messages per browser session |
 | ingest.py | ingest(manifest, papers_dir) returns papers, chunks and warnings; only manifest entries are opened for indexing |
 | index.py | VectorIndex.search(query, k) returns (Chunk, similarity) pairs |
 | rerank.py | citation_counts(papers) builds in-corpus counts; rerank(hits, counts) returns Ranked passages |
@@ -194,11 +196,16 @@ This is a rule-directed dialogue workflow, not an autonomous planning agent.
 | agent.py | Assistant.handle(text) returns Reply(text, intent, trace) |
 | cli.py | Parses paths/state/trace arguments and runs the input loop |
 
-**Context:** The last standalone topic, previous numbered sources, reading list and turn log
-are retained. Follow-ups combine the current question twice with the topic to weight it
+**Interfaces and state:** The CLI and Streamlit front end use the same `Assistant`.
+The Streamlit app stores one assistant and message history per browser session, preventing
+conversation state from being shared between sessions. CLI state persists only when
+`--state` is supplied; Streamlit session state is in memory for that session.
+
+The last standalone topic, previous numbered sources, reading list and turn log are
+retained. Follow-ups combine the current question twice with the topic to weight it
 during retrieval; prior papers are preferred when they occur in search hits. Numbered
-summary/save commands resolve against the last source list. State persists only when
-`--state` is supplied. This is distinct application state, not just echoing a message.
+summary/save commands resolve against the last source list. This is distinct application
+state, not just echoing a message.
 
 **Retrieval-to-answer path:** Title + section + paragraph -> TF-IDF 1-2 grams -> dense
 float32 FAISS inner-product vectors. A query retrieves up to 30 chunks; section cues can
@@ -218,6 +225,7 @@ These fallback behaviors are limitations, not complete diagnostics.
 | Choice | Reason | Latency / reliability / cost |
 |---|---|---|
 | Python CLI | Small, reproducible conversational application | No hosting or UI dependency; explicit commands |
+| Streamlit | Browser-based chat UI using the same Assistant API | Local interactive demo; each browser session builds a separate in-memory assistant |
 | PyMuPDF | PDF text blocks and font metadata support section detection | Local processing; no OCR; font/layout sensitive |
 | TF-IDF | Deterministic local lexical vectors; no model download | Low overhead on 8 papers; weak paraphrase matching |
 | FAISS IndexFlatIP | Exact inner-product search on normalised vectors | Rebuilt in memory each startup; dense vectors limit scale |
@@ -230,6 +238,7 @@ These fallback behaviors are limitations, not complete diagnostics.
 
 | Area | Actual code and behavior |
 |---|---|
+| Streamlit interface | `main()` in `rpda/app.py`; browser-session-scoped assistant and chat history |
 | L1-L3 workflow | Assistant.handle(), _preprocess(), _route() in rpda/agent.py; input loop in rpda/cli.py |
 | Multi-turn dialogue | ConversationState.resolve(), focus_papers(), source(), add_to_reading_list() in rpda/memory.py |
 | L6 ingestion/indexing | ingest() in rpda/ingest.py; VectorIndex in rpda/index.py; unlisted X1 excluded |
@@ -421,6 +430,7 @@ python -m pip install -r requirements.txt
 $env:RPDA_LLM_API_KEY = ''
 python -m rpda --trace
 python -m rpda --trace --state state.json
+python -m streamlit run rpda\app.py
 python -m pytest -q
 python evidence\run_scenarios.py
 python docs\build_report.py

@@ -40,6 +40,10 @@ Run these from the repository root. Start a fresh chat for each independent scen
 python -m rpda --trace
 ```
 
+For the browser interface, run `python -m streamlit run rpda\app.py` from the repository
+root and use the local URL printed by Streamlit. Each browser session has its own assistant
+state.
+
 Inside the chat:
 
 ```text
